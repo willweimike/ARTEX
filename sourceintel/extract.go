@@ -924,7 +924,8 @@ func filterNonImportJSLines(lines []string) string {
 	return b.String()
 }
 
-func braceDeltaOutsideStrings(line string) (opens, closes int) {
+func braceDeltaOutsideStrings(lang, line string) (opens, closes int) {
+	rawBacktick := lang == "go"
 	inSingle, inDouble, inBacktick := false, false, false
 	for i := 0; i < len(line); i++ {
 		c := line[i]
@@ -949,6 +950,10 @@ func braceDeltaOutsideStrings(line string) (opens, closes int) {
 			continue
 		}
 		if inBacktick {
+			if !rawBacktick && c == '\\' && i+1 < len(line) {
+				i++
+				continue
+			}
 			if c == '`' {
 				inBacktick = false
 			}
@@ -984,7 +989,7 @@ func jsBlockSlice(lines []string, startIdx, endLimit int) string {
 	for j := startIdx; j < endLimit; j++ {
 		line := lines[j]
 		block = append(block, line)
-		opens, closes := braceDeltaOutsideStrings(line)
+		opens, closes := braceDeltaOutsideStrings("javascript", line)
 		if opens > 0 {
 			seenOpen = true
 		}
@@ -1160,7 +1165,7 @@ func extractJavaRoutes(relPath string, lines []string) []SourceRoute {
 
 	for i, line := range lines {
 		trimmed := strings.TrimSpace(line)
-		opens, closes := braceDeltaOutsideStrings(line)
+		opens, closes := braceDeltaOutsideStrings("java", line)
 		depthBefore := braceDepth
 
 		if strings.HasPrefix(trimmed, "//") || strings.HasPrefix(trimmed, "*") {

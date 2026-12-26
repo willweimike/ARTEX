@@ -255,7 +255,7 @@ func (f *flowReader) leave(i int, line string) {
 	if f.lang == "python" {
 		return
 	}
-	opens, closes := braceDeltaOutsideStrings(line)
+	opens, closes := braceDeltaOutsideStrings(f.lang, line)
 	f.depth = max(f.depth+opens-closes, 0)
 	for len(f.stack) > 1 {
 		b := f.top()

@@ -761,7 +761,7 @@ func f() { http.HandleFunc("/wrong-sibling", h) }
 }
 
 func TestBraceDeltaOutsideStringsGoRawBacktick(t *testing.T) {
-	opens, closes := braceDeltaOutsideStrings("sep := `\\`; if ok {")
+	opens, closes := braceDeltaOutsideStrings("go", "sep := `\\`; if ok {")
 	if opens != 1 || closes != 0 {
 		t.Fatalf("braceDeltaOutsideStrings(Go raw backtick) = (%d, %d), want (1, 0)", opens, closes)
 	}

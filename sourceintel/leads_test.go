@@ -914,3 +914,25 @@ func TestGoRawBacktickTrailingBackslashPreservesSinkAttributionAndLeads(t *testi
 	}
 	checkLeads(t, s, "rce POST /exec (cmd) main.go:10")
 }
+
+func TestJSTemplateLiteralEscapedBacktickPreservesSinkAttributionAndLeads(t *testing.T) {
+	s := extractFiles(t, map[string]string{
+		"server.js": "const express = require('express');\n" +
+			"const app = express();\n" +
+			"app.post('/run', runCmd);\n" +
+			"app.get('/health', health);\n" +
+			"function runCmd(req, res) {\n" +
+			"  const cmd = req.body.cmd;\n" +
+			"  const tpl = `escaped \\` }`;\n" +
+			"  exec(cmd);\n" +
+			"}\n",
+	})
+	if len(s.Sinks) != 1 {
+		t.Fatalf("sinks = %+v, want 1 sink", s.Sinks)
+	}
+	if s.Sinks[0].Function != "runCmd" || s.Sinks[0].Param != "cmd" {
+		t.Errorf("sink attribution = (Function=%q, Param=%q), want (Function=%q, Param=%q)",
+			s.Sinks[0].Function, s.Sinks[0].Param, "runCmd", "cmd")
+	}
+	checkLeads(t, s, "rce POST /run (cmd) server.js:8")
+}
