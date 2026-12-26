@@ -890,3 +890,27 @@ func TestSinkFunctionAndParam(t *testing.T) {
 		t.Errorf("a key is shown: %s", raw)
 	}
 }
+
+func TestGoRawBacktickTrailingBackslashPreservesSinkAttributionAndLeads(t *testing.T) {
+	s := extractFiles(t, map[string]string{
+		"main.go": "package main\n" +
+			"func routes(r *gin.Engine) {\n" +
+			"\tr.POST(\"/exec\", runCmd)\n" +
+			"}\n" +
+			"func runCmd(c *gin.Context) {\n" +
+			"\tcmd := c.Query(\"cmd\")\n" +
+			"\tsep := `\\`; if sep != \"\" {\n" +
+			"\t\t_ = sep\n" +
+			"\t}\n" +
+			"\texec.Command(\"sh\", \"-c\", cmd).Run()\n" +
+			"}\n",
+	})
+	if len(s.Sinks) != 1 {
+		t.Fatalf("sinks = %+v, want 1 sink", s.Sinks)
+	}
+	if s.Sinks[0].Function != "runCmd" || s.Sinks[0].Param != "cmd" {
+		t.Errorf("sink attribution = (Function=%q, Param=%q), want (Function=%q, Param=%q)",
+			s.Sinks[0].Function, s.Sinks[0].Param, "runCmd", "cmd")
+	}
+	checkLeads(t, s, "rce POST /exec (cmd) main.go:10")
+}

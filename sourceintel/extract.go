@@ -949,10 +949,6 @@ func braceDeltaOutsideStrings(line string) (opens, closes int) {
 			continue
 		}
 		if inBacktick {
-			if c == '\\' && i+1 < len(line) {
-				i++
-				continue
-			}
 			if c == '`' {
 				inBacktick = false
 			}
