@@ -896,6 +896,7 @@ func TestGoRawBacktickTrailingBackslashPreservesSinkAttributionAndLeads(t *testi
 		"main.go": "package main\n" +
 			"func routes(r *gin.Engine) {\n" +
 			"\tr.POST(\"/exec\", runCmd)\n" +
+			"\tr.GET(\"/health\", health)\n" +
 			"}\n" +
 			"func runCmd(c *gin.Context) {\n" +
 			"\tcmd := c.Query(\"cmd\")\n" +
@@ -912,7 +913,7 @@ func TestGoRawBacktickTrailingBackslashPreservesSinkAttributionAndLeads(t *testi
 		t.Errorf("sink attribution = (Function=%q, Param=%q), want (Function=%q, Param=%q)",
 			s.Sinks[0].Function, s.Sinks[0].Param, "runCmd", "cmd")
 	}
-	checkLeads(t, s, "rce POST /exec (cmd) main.go:10")
+	checkLeads(t, s, "rce POST /exec (cmd) main.go:11")
 }
 
 func TestJSTemplateLiteralEscapedBacktickPreservesSinkAttributionAndLeads(t *testing.T) {

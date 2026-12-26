@@ -760,9 +760,107 @@ func f() { http.HandleFunc("/wrong-sibling", h) }
 	}
 }
 
-func TestBraceDeltaOutsideStringsGoRawBacktick(t *testing.T) {
-	opens, closes := braceDeltaOutsideStrings("go", "sep := `\\`; if ok {")
-	if opens != 1 || closes != 0 {
-		t.Fatalf("braceDeltaOutsideStrings(Go raw backtick) = (%d, %d), want (1, 0)", opens, closes)
+func TestBraceDeltaOutsideStrings(t *testing.T) {
+	tests := []struct {
+		name       string
+		lang       string
+		line       string
+		wantOpens  int
+		wantCloses int
+	}{
+		{
+			name:       "go raw backtick ending in single backslash before open brace",
+			lang:       "go",
+			line:       "sep := `\\`; if ok {",
+			wantOpens:  1,
+			wantCloses: 0,
+		},
+		{
+			name:       "go raw backtick containing brace and three trailing backslashes before open brace",
+			lang:       "go",
+			line:       "s := `{\\\\\\`; if ok {",
+			wantOpens:  1,
+			wantCloses: 0,
+		},
+		{
+			name:       "go two raw backticks where first ends in backslash and second holds brace",
+			lang:       "go",
+			line:       "a, b := `\\`, `{`",
+			wantOpens:  0,
+			wantCloses: 0,
+		},
+		{
+			name:       "go raw backtick ending in backslash before close brace",
+			lang:       "go",
+			line:       "if ok { sep := `\\` }",
+			wantOpens:  1,
+			wantCloses: 1,
+		},
+		{
+			name:       "go raw backtick ending in backslash before line comment with braces",
+			lang:       "go",
+			line:       "sep := `\\` // { }",
+			wantOpens:  0,
+			wantCloses: 0,
+		},
+		{
+			name:       "go double-quoted string with escaped quote and brace",
+			lang:       "go",
+			line:       `s := "\"{"; if ok {`,
+			wantOpens:  1,
+			wantCloses: 0,
+		},
+		{
+			name:       "go double-quoted string ending in escaped backslash",
+			lang:       "go",
+			line:       `s := "\\"; if ok {`,
+			wantOpens:  1,
+			wantCloses: 0,
+		},
+		{
+			name:       "go rune literal with escaped single quote",
+			lang:       "go",
+			line:       `r := '\''; if ok {`,
+			wantOpens:  1,
+			wantCloses: 0,
+		},
+		{
+			name:       "go rune literal with escaped backslash",
+			lang:       "go",
+			line:       `r := '\\'; if ok {`,
+			wantOpens:  1,
+			wantCloses: 0,
+		},
+		{
+			name:       "javascript template literal with escaped backtick before open brace",
+			lang:       "javascript",
+			line:       "const s = `escaped \\` {`;",
+			wantOpens:  0,
+			wantCloses: 0,
+		},
+		{
+			name:       "javascript template literal with escaped backtick before close brace",
+			lang:       "javascript",
+			line:       "const s = `escaped \\` }`;",
+			wantOpens:  0,
+			wantCloses: 0,
+		},
+		{
+			name:       "javascript template literal ending in escaped backslash before open brace",
+			lang:       "javascript",
+			line:       "const s = `backslash \\\\`; if (ok) {",
+			wantOpens:  1,
+			wantCloses: 0,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			opens, closes := braceDeltaOutsideStrings(tc.lang, tc.line)
+			if opens != tc.wantOpens || closes != tc.wantCloses {
+				t.Fatalf("braceDeltaOutsideStrings(%q, %q) = (%d, %d), want (%d, %d)",
+					tc.lang, tc.line, opens, closes, tc.wantOpens, tc.wantCloses)
+			}
+		})
 	}
 }
